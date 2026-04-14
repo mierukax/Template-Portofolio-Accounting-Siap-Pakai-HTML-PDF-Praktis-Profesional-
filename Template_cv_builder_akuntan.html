@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live CV Builder - Accounting & Finance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,400&family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- STYLING APLIKASI (Tidak tercetak) --- */
+        :root {
+            --primary-dark: #1e3a5f; /* Deep Navy */
+            --primary-light: #2b5384;
+            --accent: #d4af37; /* Soft Gold */
+            --text-main: #333333;
+            --text-muted: #555555;
+            --bg-body: #e5e9f0;
+        }
+
+        body {
+            margin: 0; display: flex; height: 100vh; overflow: hidden;
+            background-color: var(--bg-body); font-family: 'Open Sans', sans-serif;
+        }
+
+        .editor-panel {
+            width: 35%; background: white; padding: 25px 30px; overflow-y: auto;
+            box-shadow: 2px 0 15px rgba(0,0,0,0.1); z-index: 10;
+        }
+        
+        .editor-panel h2 { color: var(--primary-dark); font-family: 'Lora', serif; font-size: 22px; border-bottom: 2px solid var(--accent); padding-bottom: 10px; margin-top: 0;}
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 5px; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;
+            font-family: 'Open Sans', sans-serif; font-size: 13px; box-sizing: border-box;
+            background: #fdfdfd;
+        }
+        .form-group textarea { resize: vertical; min-height: 70px; }
+        
+        /* Tombol Upload Foto Custom */
+        .file-upload-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; }
+        .btn-upload {
+            border: 2px dashed #aaa; color: #666; background-color: #fafafa;
+            padding: 15px 20px; border-radius: 6px; font-size: 14px; font-weight: 600;
+            text-align: center; display: block; cursor: pointer; transition: 0.3s;
+        }
+        .file-upload-wrapper input[type=file] {
+            font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; height: 100%;
+        }
+        .btn-upload:hover { border-color: var(--primary-dark); color: var(--primary-dark); background: #f0f4f8; }
+
+        .btn-print {
+            width: 100%; padding: 15px; background: var(--primary-dark); color: white;
+            border: none; border-radius: 5px; font-size: 16px; font-weight: bold;
+            cursor: pointer; transition: 0.3s; margin-top: 15px; font-family: 'Lora', serif;
+        }
+        .btn-print:hover { background: #152943; }
+
+        .preview-panel {
+            width: 65%; padding: 40px; overflow-y: auto; display: flex;
+            justify-content: center; align-items: flex-start;
+        }
+
+        /* --- STYLING KERTAS CV --- */
+        .cv-paper {
+            width: 210mm; min-height: 297mm; background: white; box-sizing: border-box;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2); color: var(--text-main);
+            display: flex; flex-direction: column;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+
+        /* HEADER CV */
+        .cv-header {
+            background-color: var(--primary-dark); color: white; padding: 40px;
+            display: flex; align-items: center; gap: 30px;
+        }
+        
+        .cv-photo-box {
+            width: 140px; height: 140px; border-radius: 50%; background: white;
+            border: 4px solid var(--accent); overflow: hidden; flex-shrink: 0;
+            display: flex; justify-content: center; align-items: center; text-align: center; color: #aaa; font-size: 12px;
+        }
+        .cv-photo-box img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        
+        .cv-header-text { flex-grow: 1; }
+        .cv-name { font-family: 'Lora', serif; font-size: 34px; font-weight: 600; margin: 0 0 5px 0; letter-spacing: 1px; }
+        .cv-title { font-size: 18px; color: var(--accent); font-weight: 600; margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 2px;}
+        .cv-contact { font-size: 13px; line-height: 1.6; color: #e0e6ed; }
+
+        /* KONTEN BAWAH (2 KOLOM) */
+        .cv-body { display: flex; padding: 40px; gap: 40px; flex-grow: 1; }
+        
+        .cv-left { width: 60%; }
+        .cv-right { width: 40%; }
+
+        .cv-section { margin-bottom: 25px; }
+        .section-title {
+            font-family: 'Lora', serif; font-size: 18px; font-weight: 600; color: var(--primary-dark);
+            border-bottom: 2px solid var(--accent); padding-bottom: 5px; margin-bottom: 15px; text-transform: uppercase;
+        }
+
+        .cv-summary { font-size: 13px; line-height: 1.7; text-align: justify; color: var(--text-muted); }
+
+        .exp-item { margin-bottom: 20px; }
+        .exp-title { font-weight: 700; font-size: 15px; color: var(--text-main); }
+        .exp-company { font-weight: 600; font-size: 13px; color: var(--primary-light); }
+        .exp-date { font-size: 12px; font-style: italic; color: #888; margin-bottom: 8px; }
+        .exp-desc { margin: 0; padding-left: 15px; font-size: 13px; line-height: 1.6; color: var(--text-muted); }
+        .exp-desc li { margin-bottom: 4px; }
+
+        .edu-item { margin-bottom: 15px; }
+        .edu-title { font-weight: 700; font-size: 14px; }
+        .edu-school { font-size: 13px; color: var(--primary-light); font-weight: 600;}
+        .edu-date { font-size: 12px; color: #888; }
+
+        .skill-list { list-style: none; padding: 0; margin: 0; }
+        .skill-list li { font-size: 13px; margin-bottom: 10px; padding-left: 20px; position: relative; line-height: 1.5; color: var(--text-muted);}
+        .skill-list li::before { content: "❖"; position: absolute; left: 0; color: var(--accent); font-size: 12px; }
+
+        /* --- SETTING PRINT --- */
+        @media print {
+            body { height: auto; overflow: visible; background: white; }
+            .editor-panel { display: none; }
+            .preview-panel { width: 100%; padding: 0; display: block; overflow: visible; }
+            .cv-paper { box-shadow: none; width: 100%; min-height: auto; }
+            @page { margin: 0; size: A4; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="editor-panel">
+        <h2>📊 CV Akuntan</h2>
+
+        <div class="form-group">
+            <label>Upload Pas Foto Resmi</label>
+            <div class="file-upload-wrapper">
+                <div class="btn-upload">📸 Klik di sini untuk Pilih Foto</div>
+                <input type="file" accept="image/*" onchange="previewImage(event)">
+            </div>
+            <span class="help-text" style="text-align: center; margin-top: 8px;">Gunakan rasio 1:1 (Persegi) atau pas foto standar. Foto tidak tersimpan di server.</span>
+        </div>
+
+        <div class="form-group">
+            <label>Nama Lengkap & Gelar</label>
+            <input type="text" id="inName" value="Budi Santoso, S.E., Ak." oninput="updateCV()">
+        </div>
+        <div class="form-group">
+            <label>Posisi Pekerjaan</label>
+            <input type="text" id="inTitle" value="Senior Accounting Staff" oninput="updateCV()">
+        </div>
+        <div class="form-group">
+            <label>Info Kontak (Pisahkan dengan Enter)</label>
+            <textarea id="inContact" oninput="updateCV()">📞 0812-3456-7890
+✉️ budi.akuntan@email.com
+📍 Jakarta Selatan, DKI Jakarta
+🔗 linkedin.com/in/budisantoso</textarea>
+        </div>
+        <div class="form-group">
+            <label>Profil Profesional / Ringkasan</label>
+            <textarea id="inSummary" oninput="updateCV()">Profesional akuntansi dan keuangan dengan pengalaman lebih dari 5 tahun dalam mengelola full-cycle accounting, penyusunan laporan keuangan konsolidasi, dan analisis cash flow. Memiliki ketelitian tinggi dalam rekonsiliasi bank serta pemahaman mendalam tentang regulasi perpajakan (PPh & PPN) di Indonesia. Berkomitmen untuk memastikan akurasi data finansial guna mendukung keputusan strategis manajemen.</textarea>
+        </div>
+
+        <hr style="border: 0.5px solid #ddd; margin: 25px 0;">
+        
+        <div class="form-group">
+            <label>Pengalaman Kerja - Posisi / Jabatan</label>
+            <input type="text" id="inJobTitle" value="Finance & Accounting Coordinator" oninput="updateCV()">
+        </div>
+        <div class="form-group">
+            <label>Perusahaan & Periode</label>
+            <input type="text" id="inCompany" value="PT Distribusi Nasional | Jan 2020 - Sekarang" oninput="updateCV()">
+        </div>
+        <div class="form-group">
+            <label>Tugas & Pencapaian (Gunakan Enter untuk list)</label>
+            <textarea id="inTasks" oninput="updateCV()">Menyusun Laporan Keuangan bulanan dan tahunan (Laba Rugi, Neraca, Arus Kas) tepat waktu sebelum tanggal 5 setiap bulannya.
+Melakukan rekonsiliasi bank harian untuk 3 rekening utama perusahaan.
+Menghitung, menyetor, dan melaporkan pajak masa (PPN, PPh 21, PPh 23, PPh 4 ayat 2) menggunakan e-Faktur dan e-Bupot.
+Berhasil mendeteksi anomali pengeluaran dan melakukan efisiensi budget operasional sebesar 12% pada Q3 2022.
+Bekerjasama dengan auditor eksternal (KAP) untuk audit tahunan tanpa temuan material (Unqualified Opinion).</textarea>
+        </div>
+
+        <hr style="border: 0.5px solid #ddd; margin: 25px 0;">
+
+        <div class="form-group">
+            <label>Pendidikan Terakhir</label>
+            <input type="text" id="inEduTitle" value="S1 Akuntansi" oninput="updateCV()">
+            <input type="text" id="inEduSchool" value="Universitas Ekonomi Indonesia" oninput="updateCV()" style="margin-top: 5px;">
+            <input type="text" id="inEduDate" value="Lulus 2018 | IPK: 3.80" oninput="updateCV()" style="margin-top: 5px;">
+        </div>
+
+        <div class="form-group">
+            <label>Sertifikasi Profesi (Enter untuk list)</label>
+            <textarea id="inCert" oninput="updateCV()">Sertifikasi Brevet Pajak A & B (IAI) - 2019
+Certified Public Accountant (CPA) Preparation
+Pelatihan PSAK Terbaru - 2021</textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Keahlian Inti (Hard Skills)</label>
+            <textarea id="inSkills" oninput="updateCV()">Penyusunan Laporan Keuangan (Financial Reporting)
+Rekonsiliasi Bank & Ledger
+Perpajakan (Tax Planning & Compliance)
+Analisis Laporan Keuangan
+Budgeting & Forecasting</textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Software / Sistem Akuntansi</label>
+            <textarea id="inSoftware" oninput="updateCV()">Microsoft Excel (Advanced: Pivot, VLOOKUP, Macro)
+Accurate Online / Desktop
+Zahir Accounting
+SAP FICO (Basic)
+e-Faktur & DJP Online</textarea>
+        </div>
+
+        <button class="btn-print" onclick="window.print()">Simpan sebagai PDF 🖨️</button>
+    </div>
+
+    <div class="preview-panel">
+        <div class="cv-paper">
+            
+            <div class="cv-header">
+                <div class="cv-photo-box">
+                    <span id="photoPlaceholder">Belum Ada<br>Foto</span>
+                    <img id="cvImage" src="" alt="Foto Profil">
+                </div>
+                <div class="cv-header-text">
+                    <h1 class="cv-name" id="cvName">Budi Santoso, S.E., Ak.</h1>
+                    <div class="cv-title" id="cvTitle">Senior Accounting Staff</div>
+                    <div class="cv-contact" id="cvContact" style="white-space: pre-line;">
+                        </div>
+                </div>
+            </div>
+
+            <div class="cv-body">
+                
+                <div class="cv-left">
+                    <div class="cv-section">
+                        <div class="section-title">Profil Profesional</div>
+                        <div class="cv-summary" id="cvSummary">
+                            </div>
+                    </div>
+
+                    <div class="cv-section">
+                        <div class="section-title">Pengalaman Kerja</div>
+                        <div class="exp-item">
+                            <div class="exp-title" id="cvJobTitle">Finance & Accounting Coordinator</div>
+                            <div class="exp-company" id="cvCompany">PT Distribusi Nasional</div>
+                            <div class="exp-date" id="cvDate">Jan 2020 - Sekarang</div>
+                            <ul class="exp-desc" id="cvTasks">
+                                </ul>
+                        </div>
+                    </div>
+
+                    <div class="cv-section">
+                        <div class="section-title">Pendidikan</div>
+                        <div class="edu-item">
+                            <div class="edu-title" id="cvEduTitle">S1 Akuntansi</div>
+                            <div class="edu-school" id="cvEduSchool">Universitas Ekonomi Indonesia</div>
+                            <div class="edu-date" id="cvEduDate">Lulus 2018 | IPK: 3.80</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cv-right">
+                    <div class="cv-section">
+                        <div class="section-title">Keahlian Inti</div>
+                        <ul class="skill-list" id="cvSkills">
+                            </ul>
+                    </div>
+
+                    <div class="cv-section">
+                        <div class="section-title">Software / Sistem</div>
+                        <ul class="skill-list" id="cvSoftware">
+                            </ul>
+                    </div>
+
+                    <div class="cv-section">
+                        <div class="section-title">Sertifikasi & Pelatihan</div>
+                        <ul class="skill-list" id="cvCert">
+                            </ul>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Fitur Upload dan Tampil Foto secara Lokal (Tanpa Server)
+        function previewImage(event) {
+            const imageElement = document.getElementById('cvImage');
+            const placeholder = document.getElementById('photoPlaceholder');
+            
+            if (event.target.files && event.target.files[0]) {
+                // Membuat URL objek sementara dari file yang diupload
+                imageElement.src = URL.createObjectURL(event.target.files[0]);
+                imageElement.style.display = 'block';
+                placeholder.style.display = 'none';
+            }
+        }
+
+        // Fungsi helper untuk generate list HTML (<li>)
+        function generateList(text, targetId) {
+            const lines = text.split('\n');
+            const targetElement = document.getElementById(targetId);
+            targetElement.innerHTML = ''; 
+            
+            lines.forEach(line => {
+                if(line.trim() !== '') {
+                    const li = document.createElement('li');
+                    li.innerText = line;
+                    targetElement.appendChild(li);
+                }
+            });
+        }
+
+        // Fungsi Update Real-time Data Teks
+        function updateCV() {
+            // Header Text
+            document.getElementById('cvName').innerText = document.getElementById('inName').value;
+            document.getElementById('cvTitle').innerText = document.getElementById('inTitle').value;
+            document.getElementById('cvContact').innerText = document.getElementById('inContact').value;
+            
+            // Kolom Kiri
+            document.getElementById('cvSummary').innerText = document.getElementById('inSummary').value;
+            document.getElementById('cvJobTitle').innerText = document.getElementById('inJobTitle').value;
+            
+            // Perusahaan & Tanggal dipisah berdasarkan tanda "|" dari satu input untuk kemudahan
+            const compDate = document.getElementById('inCompany').value.split('|');
+            document.getElementById('cvCompany').innerText = compDate[0] ? compDate[0].trim() : '';
+            document.getElementById('cvDate').innerText = compDate[1] ? compDate[1].trim() : '';
+            
+            document.getElementById('cvEduTitle').innerText = document.getElementById('inEduTitle').value;
+            document.getElementById('cvEduSchool').innerText = document.getElementById('inEduSchool').value;
+            document.getElementById('cvEduDate').innerText = document.getElementById('inEduDate').value;
+
+            // Generate Lists (Titik / Bullet Points)
+            generateList(document.getElementById('inTasks').value, 'cvTasks');
+            generateList(document.getElementById('inSkills').value, 'cvSkills');
+            generateList(document.getElementById('inSoftware').value, 'cvSoftware');
+            generateList(document.getElementById('inCert').value, 'cvCert');
+        }
+
+        // Panggil update saat halaman dibuka
+        updateCV();
+    </script>
+
+</body>
+</html>
